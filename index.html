@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Budget & Cat Care</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js for Interactive Donut Chart (with graceful SVG fallback if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            inter: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              elevated: '#263449',
+              border: '#334155',
+            },
+            accent: {
+              blue: '#38bdf8',
+              indigo: '#6366f1',
+              amber: '#f59e0b',
+              emerald: '#10b981',
+              rose: '#f43f5e',
+              violet: '#a855f7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.10), transparent 34%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.08), transparent 40%);
+      color: #f8fafc;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+      transition: background 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid var(--thumb-color, #6366f1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid var(--thumb-color, #6366f1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .slider-blue { --thumb-color: #38bdf8; }
+    .slider-amber { --thumb-color: #f59e0b; }
+    .slider-emerald { --thumb-color: #10b981; }
+    .slider-rose { --thumb-color: #f43f5e; }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Subtle dark scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-16 selection:bg-indigo-500/40 selection:text-white">
+
+  <!-- Embedded snapshot placeholder used when exporting an updated HTML file -->
+  <script id="embeddedBudgetSnapshot" type="application/json">null</script>
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+
+    <!-- Header & Compact Top Toolbar -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+      <div class="flex items-center gap-3.5">
+        <span class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-2xl shadow-lg shadow-indigo-950/40 shrink-0">
+          🐾
+        </span>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-50 tracking-tight">
+              My Budget &amp; Cat Care
+            </h1>
+            <span id="saveIndicator" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition-all duration-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              All changes saved ✓
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Live sliders, dynamic multi-month installments &amp; offline backup
+          </p>
+        </div>
+      </div>
+
+      <!-- Compact Top Toolbar (NO duplicate "+ Add Installment" button) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Undo / Redo Group -->
+        <div class="inline-flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 shadow-sm">
+          <button
+            id="undoBtn"
+            type="button"
+            title="Undo (Ctrl+Z / Cmd+Z)"
+            aria-label="Undo"
+            disabled
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v6h6"></path>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+            </svg>
+          </button>
+          <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
+          <button
+            id="redoBtn"
+            type="button"
+            title="Redo (Ctrl+Y / Cmd+Shift+Z)"
+            aria-label="Redo"
+            disabled
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 7v6h-6"></path>
+              <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Calculator Toggle -->
+        <button
+          id="toggleCalcBtn"
+          type="button"
+          title="Open Calculator"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-100 text-sm font-semibold shadow-sm hover:bg-slate-700 hover:border-slate-600 active:scale-[0.98] transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+            <line x1="8" y1="6" x2="16" y2="6"></line>
+            <line x1="16" y1="14" x2="16" y2="18"></line>
+            <path d="M16 10h.01"></path>
+            <path d="M12 10h.01"></path>
+            <path d="M8 10h.01"></path>
+            <path d="M12 14h.01"></path>
+            <path d="M8 14h.01"></path>
+            <path d="M12 18h.01"></path>
+            <path d="M8 18h.01"></path>
+          </svg>
+          <span>Calculator</span>
+        </button>
+
+        <!-- AI Edit Drawer Toggle -->
+        <button
+          id="toggleAiBtn"
+          type="button"
+          title="Open AI Budget Assistant"
+          class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 border border-indigo-400/30 text-white text-sm font-semibold shadow-lg shadow-indigo-950/50 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] transition cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+          </svg>
+          <span>AI Edit</span>
+        </button>
+
+        <!-- Reset Defaults -->
+        <button
+          id="resetBtn"
+          type="button"
+          title="Reset to default Dec 2026 & Jan 2027 data"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-sm font-semibold shadow-sm hover:bg-rose-500/15 hover:text-rose-300 hover:border-rose-500/40 active:scale-[0.98] transition cursor-pointer"
+        >
+          <span>↺</span>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Local File Persistence & Backup Bar -->
+    <section class="mb-5 bg-slate-800/75 border border-slate-700/80 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5 text-xs text-slate-300">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 text-sm shrink-0">💾</span>
+        <span class="leading-snug">
+          Auto-saved locally. Using your phone's <strong>Files</strong> app? Export a backup or an updated HTML copy to keep data synced everywhere.
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          id="exportJsonBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-600 text-slate-200 text-xs font-semibold hover:bg-slate-700 hover:text-white transition cursor-pointer"
+        >
+          <span>⬇</span>
+          <span>Export JSON</span>
+        </button>
+        <button
+          id="importJsonBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-600 text-slate-200 text-xs font-semibold hover:bg-slate-700 hover:text-white transition cursor-pointer"
+        >
+          <span>⬆</span>
+          <span>Import JSON</span>
+        </button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+    <!-- Compact Auto-Sync Notice -->
+    <section class="mb-5 bg-slate-800/60 border border-slate-700/70 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5 text-xs text-slate-300">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs shrink-0">☁</span>
+        <span class="leading-snug">
+          Automatic cloud sync is enabled — every edit saves and stays up to date across sessions automatically.
+        </span>
+      </div>
+      <span id="syncModeBadge" class="text-[11px] font-semibold text-slate-400 shrink-0 hidden sm:inline">Live Sync</span>
+    </section>
+
+    <!-- Dynamic Month Tabs Bar -->
+    <nav class="mb-6" aria-label="Month Selection">
+      <div class="bg-slate-800/90 border border-slate-700/80 p-1.5 rounded-2xl flex flex-wrap items-center gap-1.5 shadow-sm">
+        <div id="monthTabsList" class="flex flex-wrap items-center gap-1.5 flex-1"></div>
+        <button
+          id="openAddMonthBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 py-2.5 px-4 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm hover:bg-indigo-500 active:scale-[0.98] transition cursor-pointer shrink-0"
+        >
+          <span>＋</span>
+          <span>Add Month</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Rename Month Inline Bar -->
+    <section id="renameMonthPanel" class="hidden fade-in mb-5 bg-slate-800 border border-amber-500/40 rounded-2xl p-4 shadow-md">
+      <form id="renameMonthForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <label for="renameMonthInput" class="text-xs font-bold text-amber-300 shrink-0">Rename Month:</label>
+        <input
+          id="renameMonthInput"
+          type="text"
+          placeholder="e.g., Dec 2026"
+          required
+          class="flex-1 bg-slate-900 border border-slate-600 rounded-xl py-2 px-3 text-sm font-semibold text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400"
+        />
+        <div class="flex items-center gap-2">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold hover:bg-amber-400 transition cursor-pointer">Save</button>
+          <button id="cancelRenameBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-700 text-slate-200 text-xs font-bold hover:bg-slate-600 transition cursor-pointer">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Toast Feedback -->
+    <div id="toastBanner" class="hidden fade-in mb-5 px-4 py-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 text-sm font-semibold shadow-sm"></div>
+
+    <!-- Hero Summary Cards -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 mb-6">
+      <!-- Surplus / Savings Card -->
+      <div class="lg:col-span-5 bg-slate-800 rounded-3xl p-5 sm:p-6 shadow-lg shadow-slate-950/30 border border-slate-700 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold text-slate-400">Surplus / Savings</span>
+            <span id="statusBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Positive Surplus
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="surplusValue" class="text-4xl sm:text-5xl font-extrabold text-emerald-400 tracking-tight transition-colors duration-200">
+              409.52
+            </span>
+            <span class="text-lg font-bold text-slate-400">SAR</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-6 pt-5 border-t border-slate-700/80">
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3">
+            <div class="text-xs font-semibold text-slate-400 mb-1">Total Expenses</div>
+            <div class="text-lg font-extrabold text-slate-50">
+              <span id="totalExpensesValue">1,528.48</span> <span class="text-xs font-semibold text-slate-400">SAR</span>
+            </div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3">
+            <div class="text-xs font-semibold text-slate-400 mb-1">Savings Rate</div>
+            <div id="savingsRatioValue" class="text-lg font-extrabold text-emerald-400">
+              21.1%
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Available Budget Card -->
+      <div class="lg:col-span-3 bg-slate-800 rounded-3xl p-5 sm:p-6 shadow-lg shadow-slate-950/30 border border-slate-700 flex flex-col justify-between">
+        <div>
+          <label for="incomeInput" class="block text-sm font-semibold text-slate-400 mb-2">
+            Available Budget
+          </label>
+          <div class="relative">
+            <input
+              id="incomeInput"
+              type="number"
+              min="0"
+              step="any"
+              class="w-full bg-slate-900 border border-slate-600 rounded-2xl py-3 px-4 pr-14 text-2xl font-extrabold text-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition"
+            />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">SAR</span>
+          </div>
+        </div>
+        <p id="monthHint" class="text-xs text-slate-400 mt-4 leading-relaxed">
+          Adjust your available budget directly to recalculate totals and percentages automatically.
+        </p>
+      </div>
+
+      <!-- Donut Chart Card -->
+      <div class="lg:col-span-4 bg-slate-800 rounded-3xl p-5 shadow-lg shadow-slate-950/30 border border-slate-700 flex flex-col items-center justify-center">
+        <h2 class="text-sm font-semibold text-slate-300 mb-2 self-start">Budget Breakdown</h2>
+        <div class="relative w-full max-w-[195px] h-[168px] flex items-center justify-center">
+          <canvas id="budgetChart"></canvas>
+          <div id="svgChartFallback" class="hidden w-[160px] h-[160px]"></div>
+          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="text-[11px] font-semibold text-slate-400">Spent</span>
+            <span id="chartCenterPct" class="text-lg font-extrabold text-slate-50">0%</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 w-full mt-3 text-[11px] font-semibold text-slate-300">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8]"></span>
+            <span>Monthly Bills</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
+            <span>Installments</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span>Cat Care</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+            <span>Lifestyle</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f43f5e]"></span>
+            <span>Custom / Extra</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2dd4bf]"></span>
+            <span>Surplus</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Installments Tracker Card -->
+    <section class="mb-6 bg-slate-800 rounded-3xl p-5 sm:p-6 shadow-lg shadow-slate-950/30 border border-violet-500/35">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-700">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 text-lg shrink-0">
+            📅
+          </span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-50">Installments Tracker</h2>
+            <p class="text-xs text-slate-400">Global installments automatically appear in every matching month &amp; future months</p>
+          </div>
+        </div>
+        <button
+          id="openAddInstallmentBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white hover:bg-violet-500 text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer shrink-0"
+        >
+          <span>＋</span>
+          <span>Add Installment</span>
+        </button>
+      </div>
+
+      <!-- Active Global Installments List -->
+      <div id="globalInstallmentsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- Active Month's Auto-Calculated Installments Section -->
+    <section id="monthInstallmentsSection" class="mb-5 bg-slate-800 rounded-3xl p-5 sm:p-6 shadow-lg shadow-slate-950/30 border border-violet-500/30 fade-in">
+      <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-700">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-violet-500/20 text-violet-300 text-lg">
+            💳
+          </span>
+          <div>
+            <h3 id="monthInstallmentsTitle" class="text-base sm:text-lg font-extrabold text-slate-50">Installments (Dec 2026)</h3>
+            <p class="text-xs text-slate-400">Automatically calculated from your Installments Tracker</p>
+          </div>
+        </div>
+        <span id="monthInstallmentsTotalBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30">
+          175.00 SAR
+        </span>
+      </div>
+      <div id="monthInstallmentsList"></div>
+    </section>
+
+    <!-- Expense Categories Container -->
+    <main id="categoriesContainer" class="space-y-5 mb-6"></main>
+
+    <!-- Add New Expense Item Section -->
+    <section class="bg-slate-800 rounded-3xl p-5 sm:p-6 shadow-lg shadow-slate-950/30 border-2 border-dashed border-slate-600 hover:border-sky-400/60 transition">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 text-lg font-bold shrink-0">
+            ＋
+          </span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-50">Add Expense Item</h2>
+            <p class="text-xs text-slate-400">Add a custom expense field with slider &amp; delete button to any category</p>
+          </div>
+        </div>
+        <button
+          id="toggleAddFormBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold hover:bg-slate-600 transition cursor-pointer shrink-0"
+        >
+          Hide Form
+        </button>
+      </div>
+
+      <form id="addFieldForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mt-4 pt-4 border-t border-slate-700 fade-in">
+        <div class="sm:col-span-4">
+          <label for="newFieldName" class="block text-xs font-semibold text-slate-300 mb-1.5">Item Name</label>
+          <input
+            id="newFieldName"
+            type="text"
+            placeholder="e.g., Gym Membership, Gift, Delivery..."
+            required
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-semibold text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400/35 focus:border-sky-400 transition"
+          />
+        </div>
+        <div class="sm:col-span-3">
+          <label for="newFieldCategory" class="block text-xs font-semibold text-slate-300 mb-1.5">Category</label>
+          <select
+            id="newFieldCategory"
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-400/35 focus:border-sky-400 transition cursor-pointer"
+          >
+            <option value="extra">Custom / Extra Expenses</option>
+            <option value="fixed">Monthly Bills</option>
+            <option value="cats">Cat Care (Nugget, Naes &amp; Qatoot)</option>
+            <option value="lifestyle">Lifestyle &amp; Personal</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="newFieldAmount" class="block text-xs font-semibold text-slate-300 mb-1.5">Amount (SAR)</label>
+          <input
+            id="newFieldAmount"
+            type="number"
+            min="0"
+            step="any"
+            value="100"
+            required
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-400/35 focus:border-sky-400 transition"
+          />
+        </div>
+        <div class="sm:col-span-3">
+          <label for="newFieldMax" class="block text-xs font-semibold text-slate-300 mb-1.5">Max Slider Limit (SAR)</label>
+          <input
+            id="newFieldMax"
+            type="number"
+            min="10"
+            step="10"
+            value="500"
+            placeholder="500"
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-400/35 focus:border-sky-400 transition"
+          />
+        </div>
+        <div class="sm:col-span-12 flex justify-end mt-1">
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold shadow-sm hover:bg-emerald-500 active:scale-[0.98] transition cursor-pointer"
+          >
+            ＋ Add Expense Item
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 border-t border-slate-800 pt-5">
+      <div>
+        Synced automatically to cloud storage with instant local cache.
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="exportJsonBtn" type="button" class="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition cursor-pointer">
+          Export JSON
+        </button>
+        <button id="importJsonBtn" type="button" class="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition cursor-pointer">
+          Import JSON
+        </button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        <button id="exportHtmlBtn" type="button" class="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition cursor-pointer">
+          Download HTML copy
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add New Month Modal -->
+  <div
+    id="addMonthModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="addMonthModalTitle"
+  >
+    <div class="bg-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-700 fade-in">
+      <div class="flex items-center justify-between gap-2 mb-5">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 text-xl">
+            🗓️
+          </span>
+          <div>
+            <h2 id="addMonthModalTitle" class="text-lg font-extrabold text-slate-50">Add New Month</h2>
+            <p class="text-xs text-slate-400">Active installments appear automatically</p>
+          </div>
+        </div>
+        <button
+          id="closeAddMonthModalBtn"
+          type="button"
+          class="w-8 h-8 rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white transition font-bold cursor-pointer"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="addMonthForm" class="space-y-4">
+        <div>
+          <label for="newMonthName" class="block text-xs font-semibold text-slate-300 mb-1.5">Month Name</label>
+          <input
+            id="newMonthName"
+            type="text"
+            placeholder="e.g., Feb 2027"
+            required
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-semibold text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition"
+          />
+        </div>
+        <div>
+          <label for="newMonthIncome" class="block text-xs font-semibold text-slate-300 mb-1.5">Available Budget / Income (SAR)</label>
+          <input
+            id="newMonthIncome"
+            type="number"
+            min="0"
+            step="any"
+            value="2400"
+            required
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition"
+          />
+        </div>
+        <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-700 cursor-pointer hover:border-indigo-400/40 transition">
+          <input id="copyCurrentMonthToggle" type="checkbox" checked class="mt-1 w-4 h-4 accent-indigo-500 cursor-pointer" />
+          <div class="text-xs leading-relaxed">
+            <div class="font-bold text-slate-100">Copy current month's expense items</div>
+            <div class="text-slate-400 mt-0.5">All bills, cat care, lifestyle &amp; custom items will be copied.</div>
+          </div>
+        </label>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            id="cancelAddMonthBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-700 text-slate-200 text-sm font-semibold hover:bg-slate-600 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm hover:bg-indigo-500 active:scale-[0.98] transition cursor-pointer"
+          >
+            Create Month
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Installment Modal -->
+  <div
+    id="addInstallmentModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="addInstallmentModalTitle"
+  >
+    <div class="bg-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-700 fade-in">
+      <div class="flex items-center justify-between gap-2 mb-5">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 text-xl">
+            💳
+          </span>
+          <div>
+            <h2 id="addInstallmentModalTitle" class="text-lg font-extrabold text-slate-50">Add New Installment</h2>
+            <p class="text-xs text-slate-400">Automatically tracked across future months</p>
+          </div>
+        </div>
+        <button
+          id="closeAddInstallmentModalBtn"
+          type="button"
+          class="w-8 h-8 rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white transition font-bold cursor-pointer"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="addInstallmentForm" class="space-y-4">
+        <div>
+          <label for="instNameInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Installment Name</label>
+          <input
+            id="instNameInput"
+            type="text"
+            placeholder="e.g., Phone Plan, Vet Checkup, Laptop..."
+            required
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-semibold text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-400/40 focus:border-violet-400 transition"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="instTotalInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Total Amount (SAR)</label>
+            <input
+              id="instTotalInput"
+              type="number"
+              min="1"
+              step="any"
+              value="600"
+              required
+              class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400/40 focus:border-violet-400 transition"
+            />
+          </div>
+          <div>
+            <label for="instMonthsInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Number of Months</label>
+            <input
+              id="instMonthsInput"
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              value="4"
+              required
+              class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400/40 focus:border-violet-400 transition"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="instStartMonthSelect" class="block text-xs font-semibold text-slate-300 mb-1.5">Start Month</label>
+          <select
+            id="instStartMonthSelect"
+            class="w-full bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3 text-sm font-semibold text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400/40 focus:border-violet-400 transition cursor-pointer"
+          ></select>
+        </div>
+
+        <!-- Live Monthly Preview -->
+        <div class="rounded-2xl bg-violet-500/15 border border-violet-400/30 p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-semibold text-violet-300">Monthly Payment Preview</div>
+            <div id="instPreviewRange" class="text-xs font-bold text-violet-100 mt-0.5">—</div>
+          </div>
+          <div class="text-right">
+            <span id="instPreviewMonthly" class="text-xl font-extrabold text-violet-200">150.00</span>
+            <span class="text-xs font-bold text-violet-300">SAR/mo</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            id="cancelAddInstallmentBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-700 text-slate-200 text-sm font-semibold hover:bg-slate-600 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-bold shadow-sm hover:bg-violet-500 active:scale-[0.98] transition cursor-pointer"
+          >
+            Add Installment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Draggable Mini-Calculator -->
+  <div
+    id="calcPopover"
+    class="hidden fixed bottom-6 right-6 z-40 w-[285px] bg-slate-800 rounded-3xl shadow-2xl border border-slate-600 overflow-hidden fade-in"
+    role="dialog"
+    aria-label="Calculator"
+  >
+    <div
+      id="calcDragHandle"
+      class="flex items-center justify-between px-4 py-3 bg-slate-900 text-slate-100 border-b border-slate-700 cursor-move select-none touch-none"
+    >
+      <div class="flex items-center gap-2 text-xs font-bold tracking-wide">
+        <span>🧮</span>
+        <span>Calculator</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button
+          id="calcCopyBtn"
+          type="button"
+          title="Copy result"
+          class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold text-slate-100 transition cursor-pointer"
+        >
+          Copy
+        </button>
+        <button
+          id="closeCalcBtn"
+          type="button"
+          aria-label="Close calculator"
+          class="w-6 h-6 rounded-lg bg-slate-700 hover:bg-rose-600 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div class="px-4 py-3 bg-slate-950/60 border-b border-slate-700 text-right">
+      <div id="calcExpression" class="text-[11px] font-medium text-slate-400 min-h-[16px] truncate"></div>
+      <div id="calcDisplay" class="text-2xl font-extrabold text-slate-50 tracking-tight truncate">0</div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-2 p-3 bg-slate-800">
+      <button type="button" data-calc="C" class="calc-key py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-sm hover:bg-rose-500/30 transition cursor-pointer">C</button>
+      <button type="button" data-calc="back" class="calc-key py-2.5 rounded-xl bg-slate-700 text-slate-100 font-bold text-sm hover:bg-slate-600 transition cursor-pointer">⌫</button>
+      <button type="button" data-calc="%" class="calc-key py-2.5 rounded-xl bg-slate-700 text-slate-100 font-bold text-sm hover:bg-slate-600 transition cursor-pointer">%</button>
+      <button type="button" data-calc="/" class="calc-key py-2.5 rounded-xl bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 font-bold text-base hover:bg-indigo-500/35 transition cursor-pointer">÷</button>
+
+      <button type="button" data-calc="7" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">7</button>
+      <button type="button" data-calc="8" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">8</button>
+      <button type="button" data-calc="9" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">9</button>
+      <button type="button" data-calc="*" class="calc-key py-2.5 rounded-xl bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 font-bold text-base hover:bg-indigo-500/35 transition cursor-pointer">×</button>
+
+      <button type="button" data-calc="4" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">4</button>
+      <button type="button" data-calc="5" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">5</button>
+      <button type="button" data-calc="6" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">6</button>
+      <button type="button" data-calc="-" class="calc-key py-2.5 rounded-xl bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 font-bold text-base hover:bg-indigo-500/35 transition cursor-pointer">−</button>
+
+      <button type="button" data-calc="1" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">1</button>
+      <button type="button" data-calc="2" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">2</button>
+      <button type="button" data-calc="3" class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">3</button>
+      <button type="button" data-calc="+" class="calc-key py-2.5 rounded-xl bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 font-bold text-base hover:bg-indigo-500/35 transition cursor-pointer">+</button>
+
+      <button type="button" data-calc="0" class="calc-key col-span-2 py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">0</button>
+      <button type="button" data-calc="." class="calc-key py-2.5 rounded-xl bg-slate-900/80 text-slate-100 font-bold text-sm hover:bg-slate-700 transition cursor-pointer">.</button>
+      <button type="button" data-calc="=" class="calc-key py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-base hover:bg-indigo-500 transition cursor-pointer">=</button>
+    </div>
+  </div>
+
+  <!-- AI Budget Assistant Slide-Over Drawer -->
+  <div id="aiDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex justify-end">
+    <aside
+      id="aiDrawer"
+      class="w-full max-w-md bg-slate-900 h-full shadow-2xl border-l border-slate-700 flex flex-col"
+      role="dialog"
+      aria-modal="true"
+      aria-label="AI Budget Assistant"
+    >
+      <div class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 text-lg">
+            ✨
+          </span>
+          <div>
+            <h2 class="text-base font-extrabold leading-tight">AI Budget Assistant</h2>
+            <p class="text-[11px] text-indigo-100 font-medium">Type in English or Arabic to edit anything</p>
+          </div>
+        </div>
+        <button
+          id="closeAiBtn"
+          type="button"
+          aria-label="Close AI Assistant"
+          class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="px-4 py-2.5 bg-slate-800 border-b border-slate-700 flex flex-wrap gap-1.5 shrink-0">
+        <button type="button" class="ai-chip text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 border border-slate-600 text-slate-200 hover:border-indigo-400 hover:text-indigo-300 transition cursor-pointer">
+          Set cafes to 300 in Dec 2026
+        </button>
+        <button type="button" class="ai-chip text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 border border-slate-600 text-slate-200 hover:border-indigo-400 hover:text-indigo-300 transition cursor-pointer">
+          Add 150 SAR internet bill to Jan 2027
+        </button>
+        <button type="button" class="ai-chip text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 border border-slate-600 text-slate-200 hover:border-indigo-400 hover:text-indigo-300 transition cursor-pointer">
+          أضف قسط جوال 600 ريال على 3 شهور يبدأ Jan 2027
+        </button>
+      </div>
+
+      <div id="aiMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900">
+        <div class="bg-slate-800 border border-slate-700 text-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed">
+          Hi! Tell me what you'd like to change in English or Arabic — I can update income, expenses, add/delete months, or add/delete installments. Every edit is saved to your Undo stack.
+        </div>
+      </div>
+
+      <form id="aiForm" class="p-3.5 border-t border-slate-700 bg-slate-800 shrink-0 flex items-center gap-2">
+        <input
+          id="aiInput"
+          type="text"
+          dir="auto"
+          placeholder="e.g., Add Feb 2027 with 2500 income..."
+          required
+          class="flex-1 bg-slate-900 border border-slate-600 rounded-xl py-2.5 px-3.5 text-sm font-medium text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400"
+        />
+        <button
+          id="aiSendBtn"
+          type="submit"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold shadow-sm hover:bg-indigo-500 disabled:opacity-50 transition cursor-pointer shrink-0"
+        >
+          Send
+        </button>
+      </form>
+    </aside>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'budget_tracker_dark_v1';
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Default Global Installments
+    const DEFAULT_INSTALLMENTS = [
+      {
+        id: 'neutering-1',
+        name: 'Cat Neutering (Nugget, Naes & Qatoot)',
+        total: 700,
+        months: 4,
+        startMonth: 'Dec 2026'
+      }
+    ];
+
+    // Default Months with exact user data for Dec 2026 & Jan 2027
+    const DEFAULT_MONTHS = [
+      {
+        id: 'dec_2026',
+        name: 'Dec 2026',
+        income: 1938,
+        hint: 'Remaining Monthly Bills (204.48 SAR) plus active Cat Neutering installment 1 of 4 (175 SAR).',
+        categories: [
+          {
+            key: 'fixed',
+            label: 'Monthly Bills',
+            icon: '🧾',
+            colorHex: '#38bdf8',
+            badgeBg: 'bg-sky-500/20',
+            badgeText: 'text-sky-300',
+            sliderClass: 'slider-blue',
+            accentRing: 'focus:ring-sky-400/40 focus:border-sky-400',
+            fields: [
+              { key: 'remaining_bills', label: 'Remaining Monthly Bills', value: 204.48, min: 0, max: 500, step: 0.01, custom: false }
+            ]
+          },
+          {
+            key: 'cats',
+            label: 'Cat Care (Nugget, Naes & Qatoot)',
+            icon: '🐱',
+            colorHex: '#f59e0b',
+            badgeBg: 'bg-amber-500/20',
+            badgeText: 'text-amber-300',
+            sliderClass: 'slider-amber',
+            accentRing: 'focus:ring-amber-400/40 focus:border-amber-400',
+            fields: [
+              { key: 'tofu_litter', label: 'Tofu Litter', value: 169, min: 0, max: 350, step: 1, custom: false },
+              { key: 'cat_food', label: 'Cat Food', value: 130, min: 0, max: 350, step: 1, custom: false }
+            ]
+          },
+          {
+            key: 'lifestyle',
+            label: 'Lifestyle & Personal',
+            icon: '☕',
+            colorHex: '#10b981',
+            badgeBg: 'bg-emerald-500/20',
+            badgeText: 'text-emerald-300',
+            sliderClass: 'slider-emerald',
+            accentRing: 'focus:ring-emerald-400/40 focus:border-emerald-400',
+            fields: [
+              { key: 'cafes_outings', label: 'Cafes & Outings', value: 400, min: 0, max: 800, step: 1, custom: false },
+              { key: 'personal_needs', label: 'Personal Needs', value: 200, min: 0, max: 800, step: 1, custom: false },
+              { key: 'emergency_buffer', label: 'Emergency Buffer', value: 250, min: 0, max: 800, step: 1, custom: false }
+            ]
+          },
+          {
+            key: 'extra',
+            label: 'Custom / Extra Expenses',
+            icon: '✨',
+            colorHex: '#f43f5e',
+            badgeBg: 'bg-rose-500/20',
+            badgeText: 'text-rose-300',
+            sliderClass: 'slider-rose',
+            accentRing: 'focus:ring-rose-400/40 focus:border-rose-400',
+            fields: []
+          }
+        ]
+      },
+      {
+        id: 'jan_2027',
+        name: 'Jan 2027',
+        income: 2400,
+        hint: 'Full Monthly Bills (282.47 SAR) plus active Cat Neutering installment 2 of 4 (175 SAR).',
+        categories: [
+          {
+            key: 'fixed',
+            label: 'Monthly Bills',
+            icon: '🧾',
+            colorHex: '#38bdf8',
+            badgeBg: 'bg-sky-500/20',
+            badgeText: 'text-sky-300',
+            sliderClass: 'slider-blue',
+            accentRing: 'focus:ring-sky-400/40 focus:border-sky-400',
+            fields: [
+              { key: 'full_bills', label: 'Full Monthly Bills', value: 282.47, min: 0, max: 500, step: 0.01, custom: false }
+            ]
+          },
+          {
+            key: 'cats',
+            label: 'Cat Care (Nugget, Naes & Qatoot)',
+            icon: '🐱',
+            colorHex: '#f59e0b',
+            badgeBg: 'bg-amber-500/20',
+            badgeText: 'text-amber-300',
+            sliderClass: 'slider-amber',
+            accentRing: 'focus:ring-amber-400/40 focus:border-amber-400',
+            fields: [
+              { key: 'tofu_litter', label: 'Tofu Litter', value: 169, min: 0, max: 350, step: 1, custom: false },
+              { key: 'cat_food', label: 'Cat Food', value: 130, min: 0, max: 350, step: 1, custom: false }
+            ]
+          },
+          {
+            key: 'lifestyle',
+            label: 'Lifestyle & Personal',
+            icon: '☕',
+            colorHex: '#10b981',
+            badgeBg: 'bg-emerald-500/20',
+            badgeText: 'text-emerald-300',
+            sliderClass: 'slider-emerald',
+            accentRing: 'focus:ring-emerald-400/40 focus:border-emerald-400',
+            fields: [
+              { key: 'cafes_outings', label: 'Cafes & Outings', value: 400, min: 0, max: 800, step: 1, custom: false },
+              { key: 'personal_needs', label: 'Personal Needs', value: 200, min: 0, max: 800, step: 1, custom: false },
+              { key: 'emergency_buffer', label: 'Emergency Buffer', value: 250, min: 0, max: 800, step: 1, custom: false }
+            ]
+          },
+          {
+            key: 'extra',
+            label: 'Custom / Extra Expenses',
+            icon: '✨',
+            colorHex: '#f43f5e',
+            badgeBg: 'bg-rose-500/20',
+            badgeText: 'text-rose-300',
+            sliderClass: 'slider-rose',
+            accentRing: 'focus:ring-rose-400/40 focus:border-rose-400',
+            fields: []
+          }
+        ]
+      }
+    ];
+
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function normalizeInstallment(inst) {
+      const total = Number(inst.total ?? inst.totalAmount ?? 0) || 0;
+      const months = Math.max(1, parseInt(inst.months ?? inst.totalMonths ?? 1, 10) || 1);
+      return {
+        id: inst.id || ('inst_' + Date.now() + Math.random().toString(36).slice(2, 6)),
+        name: String(inst.name || 'Installment').trim(),
+        total,
+        months,
+        startMonth: String(inst.startMonth || 'Dec 2026').trim()
+      };
+    }
+
+    function parseMonthToIndex(label) {
+      if (!label || typeof label !== 'string') return null;
+      const match = label.trim().match(/^([A-Za-z]{3})\s+(\d{4})$/);
+      if (!match) return null;
+      const mIdx = MONTH_NAMES.findIndex(m => m.toLowerCase() === match[1].toLowerCase());
+      const year = parseInt(match[2], 10);
+      if (mIdx === -1 || isNaN(year)) return null;
+      return year * 12 + mIdx;
+    }
+
+    function formatIndexToMonth(absIndex) {
+      const year = Math.floor(absIndex / 12);
+      const mIdx = absIndex % 12;
+      return `${MONTH_NAMES[mIdx]} ${year}`;
+    }
+
+    function getEndMonthLabel(startMonth, totalMonths) {
+      const startIdx = parseMonthToIndex(startMonth);
+      if (startIdx === null) return startMonth;
+      return formatIndexToMonth(startIdx + Math.max(1, totalMonths) - 1);
+    }
+
+    function getActiveInstallmentsForMonth(monthName) {
+      const targetIdx = parseMonthToIndex(monthName);
+      if (targetIdx === null) return [];
+
+      return state.installments
+        .map(raw => {
+          const inst = normalizeInstallment(raw);
+          const startIdx = parseMonthToIndex(inst.startMonth);
+          if (startIdx === null) return null;
+          const diff = targetIdx - startIdx;
+          if (diff >= 0 && diff < inst.months) {
+            const monthlyPayment = inst.months > 0 ? inst.total / inst.months : 0;
+            return {
+              ...inst,
+              installmentIndex: diff + 1,
+              monthlyPayment
+            };
+          }
+          return null;
+        })
+        .filter(Boolean);
+    }
+
+    function isValidState(parsed) {
+      return parsed && Array.isArray(parsed.months) && parsed.months.length > 0;
+    }
+
+    function loadState() {
+      // 1. Try localStorage first
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (isValidState(parsed)) {
+            parsed.installments = Array.isArray(parsed.installments)
+              ? parsed.installments.map(normalizeInstallment)
+              : cloneData(DEFAULT_INSTALLMENTS);
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('localStorage unavailable or corrupted:', e);
+      }
+
+      // 2. Fallback to embedded snapshot (from Export Updated HTML)
+      try {
+        const snapEl = document.getElementById('embeddedBudgetSnapshot');
+        if (snapEl && snapEl.textContent && snapEl.textContent.trim() !== 'null') {
+          const embedded = JSON.parse(snapEl.textContent);
+          if (isValidState(embedded)) {
+            embedded.installments = Array.isArray(embedded.installments)
+              ? embedded.installments.map(normalizeInstallment)
+              : cloneData(DEFAULT_INSTALLMENTS);
+            return embedded;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not parse embedded snapshot:', e);
+      }
+
+      // 3. Default pre-populated Dec 2026 & Jan 2027 data
+      return {
+        activeMonthId: 'dec_2026',
+        months: cloneData(DEFAULT_MONTHS),
+        installments: cloneData(DEFAULT_INSTALLMENTS)
+      };
+    }
+
+    let saveTimer = null;
+    function saveState() {
+      const ind = document.getElementById('saveIndicator');
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (ind) {
+          ind.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition-opacity duration-300';
+          ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Saved';
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => ind.classList.add('opacity-75'), 1400);
+        }
+      } catch (e) {
+        console.warn('Could not persist to localStorage:', e);
+        if (ind) {
+          ind.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Export to Save';
+        }
+      }
+    }
+
+    let state = loadState();
+    let chartInstance = null;
+
+    // Undo / Redo History Stacks
+    const MAX_HISTORY = 50;
+    let undoStack = [];
+    let redoStack = [];
+    let dragBaselineSnapshot = null;
+    let dragCommitTimer = null;
+
+    function updateHistoryButtons() {
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
+      if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+      if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+    }
+
+    function pushUndoSnapshot(snapshotJson = JSON.stringify(state)) {
+      if (undoStack.length > 0 && undoStack[undoStack.length - 1] === snapshotJson) return;
+      undoStack.push(snapshotJson);
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack = [];
+      updateHistoryButtons();
+    }
+
+    function scheduleDebouncedHistoryCommit() {
+      clearTimeout(dragCommitTimer);
+      dragCommitTimer = setTimeout(() => {
+        if (dragBaselineSnapshot !== null && dragBaselineSnapshot !== JSON.stringify(state)) {
+          pushUndoSnapshot(dragBaselineSnapshot);
+        }
+        dragBaselineSnapshot = null;
+      }, 450);
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) return;
+      redoStack.push(JSON.stringify(state));
+      state = JSON.parse(undoStack.pop());
+      updateHistoryButtons();
+      saveState();
+      switchMonth(state.activeMonthId, true);
+      showToast('Undid last change.');
+    }
+
+    function performRedo() {
+      if (redoStack.length === 0) return;
+      undoStack.push(JSON.stringify(state));
+      state = JSON.parse(redoStack.pop());
+      updateHistoryButtons();
+      saveState();
+      switchMonth(state.activeMonthId, true);
+      showToast('Redid change.');
+    }
+
+    function getActiveMonth() {
+      let month = state.months.find(m => m.id === state.activeMonthId);
+      if (!month) {
+        month = state.months[0];
+        state.activeMonthId = month.id;
+      }
+      return month;
+    }
+
+    function getNextMonthSuggestion() {
+      const lastMonth = state.months[state.months.length - 1];
+      const idx = lastMonth ? parseMonthToIndex(lastMonth.name) : null;
+      if (idx !== null) return formatIndexToMonth(idx + 1);
+      return `Month ${state.months.length + 1}`;
+    }
+
+    function formatMoney(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function updateSliderFill(slider, color) {
+      const min = parseFloat(slider.min) || 0;
+      const max = parseFloat(slider.max) || 100;
+      const val = parseFloat(slider.value) || 0;
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      slider.style.background = `linear-gradient(to right, ${color} ${pct}%, #334155 ${pct}%)`;
+    }
+
+    function trashIconSvg() {
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      `;
+    }
+
+    function deleteInstallment(instId) {
+      const target = state.installments.find(i => i.id === instId);
+      if (!target) return;
+      pushUndoSnapshot();
+      state.installments = state.installments.filter(i => i.id !== instId);
+      saveState();
+      renderGlobalInstallments();
+      renderMonthInstallments();
+      recalculate();
+      showToast(`Deleted installment "${target.name}" from all months.`);
+    }
+
+    function deleteMonthById(monthId, monthName) {
+      if (state.months.length <= 1) return;
+      pushUndoSnapshot();
+      state.months = state.months.filter(m => m.id !== monthId);
+      state.activeMonthId = state.months[0].id;
+      saveState();
+      switchMonth(state.activeMonthId, true);
+      showToast(`Deleted "${monthName}".`);
+    }
+
+    // Render Global Installments Tracker
+    function renderGlobalInstallments() {
+      const container = document.getElementById('globalInstallmentsList');
+      container.innerHTML = '';
+
+      if (state.installments.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-6 px-4 rounded-2xl bg-slate-900/60 border border-dashed border-slate-700 text-sm text-slate-400">
+            No active installments yet. Click <strong class="text-violet-300">"+ Add Installment"</strong> to track a payment plan across months.
+          </div>
+        `;
+        return;
+      }
+
+      const activeMonthName = getActiveMonth().name;
+      const activeIdx = parseMonthToIndex(activeMonthName);
+
+      state.installments.forEach(raw => {
+        const inst = normalizeInstallment(raw);
+        const monthly = inst.months > 0 ? inst.total / inst.months : 0;
+        const endLabel = getEndMonthLabel(inst.startMonth, inst.months);
+        const startIdx = parseMonthToIndex(inst.startMonth);
+
+        let statusBadge = '';
+        if (activeIdx !== null && startIdx !== null) {
+          const diff = activeIdx - startIdx;
+          if (diff >= 0 && diff < inst.months) {
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-400/30">Active: ${diff + 1}/${inst.months}</span>`;
+          } else if (diff < 0) {
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300">Starts ${escapeHtml(inst.startMonth)}</span>`;
+          } else {
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Completed</span>`;
+          }
+        }
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl p-4 bg-slate-900/75 border border-slate-700 flex items-start justify-between gap-3 hover:border-violet-400/50 transition';
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <h4 class="text-sm font-extrabold text-slate-100 truncate">${escapeHtml(inst.name)}</h4>
+              ${statusBadge}
+            </div>
+            <p class="text-xs text-slate-400 font-medium">
+              ${escapeHtml(inst.startMonth)} → ${escapeHtml(endLabel)} • ${inst.months} months
+            </p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span class="text-base font-extrabold text-violet-300">${formatMoney(monthly)} SAR<span class="text-[11px] font-semibold text-violet-400/80">/mo</span></span>
+              <span class="text-[11px] font-semibold text-slate-500">(${formatMoney(inst.total)} SAR total)</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-inst-id="${inst.id}"
+            class="delete-inst-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl text-rose-400 bg-rose-500/15 hover:bg-rose-500/25 hover:text-rose-200 transition cursor-pointer"
+            title="Delete installment from all months"
+            aria-label="Delete installment"
+          >
+            ${trashIconSvg()}
+          </button>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.delete-inst-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          deleteInstallment(e.currentTarget.dataset.instId);
+        });
+      });
+    }
+
+    // Render Active Month's Installments
+    function renderMonthInstallments() {
+      const monthName = getActiveMonth().name;
+      const activeList = getActiveInstallmentsForMonth(monthName);
+      const listEl = document.getElementById('monthInstallmentsList');
+      const titleEl = document.getElementById('monthInstallmentsTitle');
+      const totalBadge = document.getElementById('monthInstallmentsTotalBadge');
+
+      titleEl.textContent = `Installments (${monthName})`;
+      const total = activeList.reduce((sum, item) => sum + item.monthlyPayment, 0);
+      totalBadge.textContent = `${formatMoney(total)} SAR`;
+
+      if (activeList.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-3 px-4 rounded-2xl bg-slate-900/60 border border-slate-700/70 text-xs sm:text-sm text-slate-400 font-medium">
+            No installments due in <strong class="text-slate-200">${escapeHtml(monthName)}</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      activeList.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'py-3 first:pt-1 last:pb-1 border-b last:border-b-0 border-slate-700/70 flex flex-wrap items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm sm:text-base font-semibold text-slate-100">${escapeHtml(item.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-500/20 text-violet-300 border border-violet-400/30">
+                Installment ${item.installmentIndex} of ${item.months}
+              </span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-400 mt-0.5">
+              ${formatMoney(item.total)} SAR total • Starts ${escapeHtml(item.startMonth)}
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-sm sm:text-base font-extrabold text-slate-50">
+              ${formatMoney(item.monthlyPayment)} <span class="text-xs font-bold text-slate-400">SAR</span>
+            </span>
+            <button
+              type="button"
+              data-inst-id="${item.id}"
+              class="delete-inst-row-btn inline-flex items-center justify-center w-9 h-9 rounded-xl text-rose-400 bg-rose-500/15 hover:bg-rose-500/25 hover:text-rose-200 transition cursor-pointer"
+              title="Delete installment from all months"
+              aria-label="Delete installment"
+            >
+              ${trashIconSvg()}
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('.delete-inst-row-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          deleteInstallment(e.currentTarget.dataset.instId);
+        });
+      });
+    }
+
+    function populateStartMonthOptions() {
+      const select = document.getElementById('instStartMonthSelect');
+      select.innerHTML = '';
+
+      const monthSet = new Set();
+      const options = [];
+
+      state.months.forEach(m => {
+        if (!monthSet.has(m.name)) {
+          monthSet.add(m.name);
+          options.push(m.name);
+        }
+      });
+
+      const lastMonth = state.months[state.months.length - 1];
+      const baseIdx = (lastMonth && parseMonthToIndex(lastMonth.name)) ?? parseMonthToIndex('Jan 2027');
+      for (let i = 1; i <= 6; i++) {
+        const label = formatIndexToMonth(baseIdx + i);
+        if (!monthSet.has(label)) {
+          monthSet.add(label);
+          options.push(label);
+        }
+      }
+
+      options.forEach(label => {
+        const opt = document.createElement('option');
+        opt.value = label;
+        opt.textContent = label;
+        select.appendChild(opt);
+      });
+
+      const activeName = getActiveMonth().name;
+      if (monthSet.has(activeName)) select.value = activeName;
+    }
+
+    function updateInstallmentPreview() {
+      const total = Math.max(0, parseFloat(document.getElementById('instTotalInput').value) || 0);
+      const months = Math.max(1, parseInt(document.getElementById('instMonthsInput').value, 10) || 1);
+      const startMonth = document.getElementById('instStartMonthSelect').value;
+
+      const monthly = total / months;
+      document.getElementById('instPreviewMonthly').textContent = formatMoney(monthly);
+      document.getElementById('instPreviewRange').textContent = `${startMonth} → ${getEndMonthLabel(startMonth, months)} (${months} mo)`;
+    }
+
+    // Render Dynamic Month Tabs
+    function renderMonthTabs() {
+      const list = document.getElementById('monthTabsList');
+      list.innerHTML = '';
+
+      state.months.forEach((month) => {
+        const isActive = month.id === state.activeMonthId;
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex items-center gap-1 rounded-xl px-2 py-1.5 transition-all duration-200 ${
+          isActive
+            ? 'bg-slate-900 text-slate-50 border border-indigo-400/50 shadow-sm'
+            : 'text-slate-300 border border-transparent hover:bg-slate-700/70 hover:text-white'
+        }`;
+
+        const tabBtn = document.createElement('button');
+        tabBtn.type = 'button';
+        tabBtn.className = 'py-1 px-2 text-sm font-bold cursor-pointer whitespace-nowrap';
+        tabBtn.textContent = `${month.name} (${formatMoney(month.income)} SAR)`;
+        tabBtn.addEventListener('click', () => switchMonth(month.id));
+        wrapper.appendChild(tabBtn);
+
+        if (isActive) {
+          const renameBtn = document.createElement('button');
+          renameBtn.type = 'button';
+          renameBtn.className = 'w-6 h-6 rounded-lg text-slate-400 hover:bg-amber-500/20 hover:text-amber-300 text-xs flex items-center justify-center transition cursor-pointer';
+          renameBtn.title = 'Rename month';
+          renameBtn.textContent = '✎';
+          renameBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const panel = document.getElementById('renameMonthPanel');
+            const input = document.getElementById('renameMonthInput');
+            input.value = month.name;
+            panel.classList.remove('hidden');
+            input.focus();
+          });
+          wrapper.appendChild(renameBtn);
+
+          if (state.months.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'w-6 h-6 rounded-lg text-slate-400 hover:bg-rose-500/20 hover:text-rose-300 text-xs flex items-center justify-center transition cursor-pointer';
+            delBtn.title = 'Delete month';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              deleteMonthById(month.id, month.name);
+            });
+            wrapper.appendChild(delBtn);
+          }
+        }
+
+        list.appendChild(wrapper);
+      });
+    }
+
+    // Render Expense Categories & Sliders
+    function renderCategories() {
+      const container = document.getElementById('categoriesContainer');
+      const monthData = getActiveMonth();
+      container.innerHTML = '';
+
+      monthData.categories.forEach((cat, catIdx) => {
+        if (cat.key === 'extra' && cat.fields.length === 0) return;
+
+        const card = document.createElement('section');
+        card.className = 'bg-slate-800 rounded-3xl p-5 sm:p-6 shadow-lg shadow-slate-950/30 border border-slate-700 fade-in';
+
+        const catTotal = cat.fields.reduce((sum, f) => sum + (Number(f.value) || 0), 0);
+
+        let fieldsHtml = '';
+        cat.fields.forEach((field, fieldIdx) => {
+          const customTag = field.custom
+            ? `<span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Custom</span>`
+            : '';
+
+          fieldsHtml += `
+            <div class="py-3.5 first:pt-1 last:pb-1 border-b last:border-b-0 border-slate-700/70">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center">
+                  <label for="num-${catIdx}-${fieldIdx}" class="text-sm sm:text-base font-semibold text-slate-200">
+                    ${escapeHtml(field.label)}
+                  </label>
+                  ${customTag}
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      id="num-${catIdx}-${fieldIdx}"
+                      type="number"
+                      min="${field.min}"
+                      step="any"
+                      value="${field.value}"
+                      data-cat="${catIdx}"
+                      data-field="${fieldIdx}"
+                      class="expense-num w-24 text-center bg-slate-900 border border-slate-600 rounded-xl py-1.5 px-2 text-sm font-bold text-slate-50 focus:outline-none focus:ring-2 ${cat.accentRing} transition"
+                    />
+                    <span class="text-xs font-bold text-slate-400">SAR</span>
+                  </div>
+                  <button
+                    type="button"
+                    data-cat="${catIdx}"
+                    data-field="${fieldIdx}"
+                    class="delete-field-btn inline-flex items-center justify-center w-9 h-9 rounded-xl text-rose-400 bg-rose-500/15 hover:bg-rose-500/25 hover:text-rose-200 transition cursor-pointer"
+                    title="Delete item"
+                    aria-label="Delete item"
+                  >
+                    ${trashIconSvg()}
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-[11px] font-semibold text-slate-500 w-7 text-left">${field.min}</span>
+                <input
+                  id="range-${catIdx}-${fieldIdx}"
+                  type="range"
+                  min="${field.min}"
+                  max="${field.max}"
+                  step="${field.step}"
+                  value="${Math.min(field.max, Math.max(field.min, field.value))}"
+                  data-cat="${catIdx}"
+                  data-field="${fieldIdx}"
+                  data-color="${cat.colorHex}"
+                  class="expense-range flex-1 ${cat.sliderClass}"
+                />
+                <span class="text-[11px] font-semibold text-slate-500 w-9 text-right">${field.max}</span>
+              </div>
+            </div>
+          `;
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-700">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl ${cat.badgeBg} text-lg">
+                ${cat.icon}
+              </span>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-50">${cat.label}</h3>
+            </div>
+            <span id="cat-total-${catIdx}" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold ${cat.badgeBg} ${cat.badgeText}">
+              ${formatMoney(catTotal)} SAR
+            </span>
+          </div>
+          <div>${fieldsHtml}</div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      document.querySelectorAll('.expense-range').forEach((slider) => {
+        updateSliderFill(slider, slider.dataset.color);
+        slider.addEventListener('pointerdown', () => {
+          if (dragBaselineSnapshot === null) dragBaselineSnapshot = JSON.stringify(state);
+        });
+        slider.addEventListener('input', (e) => {
+          if (dragBaselineSnapshot === null) dragBaselineSnapshot = JSON.stringify(state);
+          const catIdx = Number(e.target.dataset.cat);
+          const fieldIdx = Number(e.target.dataset.field);
+          const val = parseFloat(e.target.value) || 0;
+
+          getActiveMonth().categories[catIdx].fields[fieldIdx].value = val;
+          const numInput = document.getElementById(`num-${catIdx}-${fieldIdx}`);
+          if (numInput) numInput.value = val;
+
+          updateSliderFill(slider, slider.dataset.color);
+          recalculate();
+          saveState();
+          scheduleDebouncedHistoryCommit();
+        });
+      });
+
+      document.querySelectorAll('.expense-num').forEach((numInput) => {
+        numInput.addEventListener('focus', () => {
+          if (dragBaselineSnapshot === null) dragBaselineSnapshot = JSON.stringify(state);
+        });
+        numInput.addEventListener('input', (e) => {
+          if (dragBaselineSnapshot === null) dragBaselineSnapshot = JSON.stringify(state);
+          const catIdx = Number(e.target.dataset.cat);
+          const fieldIdx = Number(e.target.dataset.field);
+          const val = Math.max(0, parseFloat(e.target.value) || 0);
+
+          getActiveMonth().categories[catIdx].fields[fieldIdx].value = val;
+          const slider = document.getElementById(`range-${catIdx}-${fieldIdx}`);
+          if (slider) {
+            const max = parseFloat(slider.max) || 500;
+            slider.value = Math.min(val, max);
+            updateSliderFill(slider, slider.dataset.color);
+          }
+          recalculate();
+          saveState();
+          scheduleDebouncedHistoryCommit();
+        });
+      });
+
+      document.querySelectorAll('.delete-field-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          pushUndoSnapshot();
+          const target = e.currentTarget;
+          const catIdx = Number(target.dataset.cat);
+          const fieldIdx = Number(target.dataset.field);
+          const removed = getActiveMonth().categories[catIdx].fields.splice(fieldIdx, 1)[0];
+          renderCategories();
+          recalculate();
+          saveState();
+          if (removed) showToast(`Deleted "${removed.label}".`);
+        });
+      });
+    }
+
+    // Recalculate Totals, Surplus, Savings Rate & Donut Chart
+    function recalculate() {
+      const monthData = getActiveMonth();
+      const income = Number(monthData.income) || 0;
+
+      let fixedTotal = 0;
+      let catsTotal = 0;
+      let lifestyleTotal = 0;
+      let extraTotal = 0;
+
+      monthData.categories.forEach((cat, idx) => {
+        const sum = cat.fields.reduce((acc, f) => acc + (Number(f.value) || 0), 0);
+        const badge = document.getElementById(`cat-total-${idx}`);
+        if (badge) badge.textContent = `${formatMoney(sum)} SAR`;
+
+        if (cat.key === 'fixed') fixedTotal = sum;
+        else if (cat.key === 'cats') catsTotal = sum;
+        else if (cat.key === 'lifestyle') lifestyleTotal = sum;
+        else if (cat.key === 'extra') extraTotal = sum;
+      });
+
+      const activeInstallments = getActiveInstallmentsForMonth(monthData.name);
+      const installmentsTotal = activeInstallments.reduce((sum, item) => sum + item.monthlyPayment, 0);
+
+      const totalExpenses = fixedTotal + installmentsTotal + catsTotal + lifestyleTotal + extraTotal;
+      const surplus = income - totalExpenses;
+      const savingsRatio = income > 0 ? (surplus / income) * 100 : 0;
+      const spentRatio = income > 0 ? Math.min(100, Math.max(0, (totalExpenses / income) * 100)) : 0;
+
+      const surplusEl = document.getElementById('surplusValue');
+      const ratioEl = document.getElementById('savingsRatioValue');
+      const badgeEl = document.getElementById('statusBadge');
+
+      surplusEl.textContent = formatMoney(surplus);
+      document.getElementById('totalExpensesValue').textContent = formatMoney(totalExpenses);
+      ratioEl.textContent = `${savingsRatio.toFixed(1)}%`;
+      document.getElementById('chartCenterPct').textContent = `${Math.round(spentRatio)}%`;
+
+      if (surplus >= 0) {
+        surplusEl.classList.remove('text-rose-400');
+        surplusEl.classList.add('text-emerald-400');
+        ratioEl.classList.remove('text-rose-400');
+        ratioEl.classList.add('text-emerald-400');
+        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        badgeEl.textContent = 'Positive Surplus';
+      } else {
+        surplusEl.classList.remove('text-emerald-400');
+        surplusEl.classList.add('text-rose-400');
+        ratioEl.classList.remove('text-emerald-400');
+        ratioEl.classList.add('text-rose-400');
+        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        badgeEl.textContent = 'Over Budget';
+      }
+
+      updateChart([fixedTotal, installmentsTotal, catsTotal, lifestyleTotal, extraTotal, Math.max(0, surplus)]);
+    }
+
+    function renderSvgFallbackChart(values, colors) {
+      const container = document.getElementById('svgChartFallback');
+      const canvas = document.getElementById('budgetChart');
+      canvas.classList.add('hidden');
+      container.classList.remove('hidden');
+
+      const total = values.reduce((a, b) => a + b, 0) || 1;
+      const r = 56;
+      const c = 2 * Math.PI * r;
+      let offset = 0;
+
+      const circles = values.map((val, i) => {
+        if (val <= 0) return '';
+        const len = (val / total) * c;
+        const svgCircle = `<circle cx="80" cy="80" r="${r}" fill="transparent" stroke="${colors[i]}" stroke-width="22" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}" />`;
+        offset += len;
+        return svgCircle;
+      }).join('');
+
+      container.innerHTML = `<svg viewBox="0 0 160 160" class="w-full h-full -rotate-90">${circles}</svg>`;
+    }
+
+    function updateChart(values) {
+      const colors = ['#38bdf8', '#a855f7', '#f59e0b', '#10b981', '#f43f5e', '#2dd4bf'];
+      const safeValues = values.every(v => v === 0) ? [1, 0, 0, 0, 0, 0] : values;
+
+      if (typeof Chart === 'undefined') {
+        renderSvgFallbackChart(safeValues, colors);
+        return;
+      }
+
+      const ctx = document.getElementById('budgetChart').getContext('2d');
+      if (!chartInstance) {
+        chartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Monthly Bills', 'Installments', 'Cat Care', 'Lifestyle', 'Custom / Extra', 'Surplus'],
+            datasets: [{
+              data: safeValues,
+              backgroundColor: colors,
+              borderWidth: 3,
+              borderColor: '#1e293b',
+              hoverOffset: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#f8fafc',
+                bodyColor: '#cbd5e1',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  label: (context) => ` ${context.label}: ${formatMoney(context.raw)} SAR`
+                }
+              }
+            }
+          }
+        });
+      } else {
+        chartInstance.data.datasets[0].data = safeValues;
+        chartInstance.update('active');
+      }
+    }
+
+    function switchMonth(monthId, skipSave = false) {
+      state.activeMonthId = monthId;
+      const monthData = getActiveMonth();
+      document.getElementById('incomeInput').value = monthData.income;
+      document.getElementById('monthHint').textContent = monthData.hint || 'Adjust your available budget directly to recalculate totals and percentages automatically.';
+      document.getElementById('renameMonthPanel').classList.add('hidden');
+      renderMonthTabs();
+      renderGlobalInstallments();
+      renderMonthInstallments();
+      renderCategories();
+      recalculate();
+      if (!skipSave) saveState();
+    }
+
+    // =========================================================================
+    // Mobile Backup & Export/Import (JSON + Self-Contained Updated HTML)
+    // =========================================================================
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(JSON.stringify(state, null, 2), `my-budget-backup-${stamp}.json`, 'application/json');
+      showToast('Exported JSON backup file.');
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', () => {
+      document.getElementById('importJsonInput').click();
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!isValidState(parsed)) throw new Error('Invalid backup format');
+          pushUndoSnapshot();
+          parsed.installments = Array.isArray(parsed.installments)
+            ? parsed.installments.map(normalizeInstallment)
+            : [];
+          state = parsed;
+          saveState();
+          switchMonth(state.activeMonthId, true);
+          showToast('Imported budget backup successfully!');
+        } catch (err) {
+          showToast(`Import failed: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('exportHtmlBtn').addEventListener('click', () => {
+      try {
+        const cloneDoc = document.documentElement.cloneNode(true);
+        const snap = cloneDoc.querySelector('#embeddedBudgetSnapshot');
+        if (snap) {
+          snap.textContent = JSON.stringify(state).replace(/<\/script/gi, '<\\/script');
+        }
+        const htmlContent = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadBlob(htmlContent, `my-budget-dark-${stamp}.html`, 'text/html');
+        showToast('Saved updated HTML snapshot with your latest data!');
+      } catch (err) {
+        showToast(`Could not export HTML: ${err.message}`);
+      }
+    });
+
+    // =========================================================================
+    // Modals & Form Handlers
+    // =========================================================================
+    const addMonthModal = document.getElementById('addMonthModal');
+    function closeAddMonthModal() {
+      addMonthModal.classList.add('hidden');
+    }
+
+    document.getElementById('openAddMonthBtn').addEventListener('click', () => {
+      document.getElementById('newMonthName').value = getNextMonthSuggestion();
+      document.getElementById('newMonthIncome').value = '2400';
+      addMonthModal.classList.remove('hidden');
+      document.getElementById('newMonthName').focus();
+    });
+    document.getElementById('closeAddMonthModalBtn').addEventListener('click', closeAddMonthModal);
+    document.getElementById('cancelAddMonthBtn').addEventListener('click', closeAddMonthModal);
+    addMonthModal.addEventListener('click', (e) => {
+      if (e.target === addMonthModal) closeAddMonthModal();
+    });
+
+    document.getElementById('addMonthForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newMonthName').value.trim();
+      const income = Math.max(0, parseFloat(document.getElementById('newMonthIncome').value) || 0);
+      const shouldCopy = document.getElementById('copyCurrentMonthToggle').checked;
+      if (!name) return;
+
+      pushUndoSnapshot();
+      const currentMonth = getActiveMonth();
+      let categories;
+      if (shouldCopy) {
+        categories = cloneData(currentMonth.categories);
+      } else {
+        categories = cloneData(DEFAULT_MONTHS[1].categories);
+        categories.forEach(c => c.fields.forEach(f => { f.value = 0; }));
+      }
+
+      const newMonth = {
+        id: 'month_' + Date.now(),
+        name,
+        income,
+        hint: `Active installments for ${name} are automatically included below.`,
+        categories
+      };
+
+      state.months.push(newMonth);
+      closeAddMonthModal();
+      switchMonth(newMonth.id);
+      showToast(`Created "${name}" with a budget of ${formatMoney(income)} SAR.`);
+    });
+
+    const addInstallmentModal = document.getElementById('addInstallmentModal');
+    function openAddInstallmentModal() {
+      populateStartMonthOptions();
+      updateInstallmentPreview();
+      addInstallmentModal.classList.remove('hidden');
+      document.getElementById('instNameInput').focus();
+    }
+    function closeAddInstallmentModal() {
+      addInstallmentModal.classList.add('hidden');
+    }
+
+    document.getElementById('openAddInstallmentBtn').addEventListener('click', openAddInstallmentModal);
+    document.getElementById('closeAddInstallmentModalBtn').addEventListener('click', closeAddInstallmentModal);
+    document.getElementById('cancelAddInstallmentBtn').addEventListener('click', closeAddInstallmentModal);
+    addInstallmentModal.addEventListener('click', (e) => {
+      if (e.target === addInstallmentModal) closeAddInstallmentModal();
+    });
+
+    ['instTotalInput', 'instMonthsInput', 'instStartMonthSelect'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateInstallmentPreview);
+      document.getElementById(id).addEventListener('change', updateInstallmentPreview);
+    });
+
+    document.getElementById('addInstallmentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('instNameInput').value.trim();
+      const total = Math.max(0, parseFloat(document.getElementById('instTotalInput').value) || 0);
+      const months = Math.max(1, parseInt(document.getElementById('instMonthsInput').value, 10) || 1);
+      const startMonth = document.getElementById('instStartMonthSelect').value;
+
+      if (!name || total <= 0) return;
+
+      pushUndoSnapshot();
+      state.installments.push({
+        id: 'inst_' + Date.now(),
+        name,
+        total,
+        months,
+        startMonth
+      });
+
+      saveState();
+      closeAddInstallmentModal();
+      renderGlobalInstallments();
+      renderMonthInstallments();
+      recalculate();
+      showToast(`Added "${name}" (${formatMoney(total / months)} SAR/mo starting ${startMonth}).`);
+
+      document.getElementById('instNameInput').value = '';
+      document.getElementById('instTotalInput').value = '600';
+      document.getElementById('instMonthsInput').value = '4';
+    });
+
+    document.getElementById('renameMonthForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newName = document.getElementById('renameMonthInput').value.trim();
+      if (!newName) return;
+      pushUndoSnapshot();
+      getActiveMonth().name = newName;
+      document.getElementById('renameMonthPanel').classList.add('hidden');
+      renderMonthTabs();
+      renderGlobalInstallments();
+      renderMonthInstallments();
+      recalculate();
+      saveState();
+      showToast(`Renamed month to "${newName}".`);
+    });
+    document.getElementById('cancelRenameBtn').addEventListener('click', () => {
+      document.getElementById('renameMonthPanel').classList.add('hidden');
+    });
+
+    document.getElementById('incomeInput').addEventListener('focus', () => {
+      if (dragBaselineSnapshot === null) dragBaselineSnapshot = JSON.stringify(state);
+    });
+    document.getElementById('incomeInput').addEventListener('input', (e) => {
+      if (dragBaselineSnapshot === null) dragBaselineSnapshot = JSON.stringify(state);
+      getActiveMonth().income = Math.max(0, parseFloat(e.target.value) || 0);
+      renderMonthTabs();
+      recalculate();
+      saveState();
+      scheduleDebouncedHistoryCommit();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      pushUndoSnapshot();
+      state = {
+        activeMonthId: 'dec_2026',
+        months: cloneData(DEFAULT_MONTHS),
+        installments: cloneData(DEFAULT_INSTALLMENTS)
+      };
+      saveState();
+      switchMonth('dec_2026');
+      showToast('Reset to default Dec 2026, Jan 2027, and Cat Neutering installment.');
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', performUndo);
+    document.getElementById('redoBtn').addEventListener('click', performRedo);
+    document.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        performUndo();
+      } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
+        e.preventDefault();
+        performRedo();
+      }
+    });
+
+    document.getElementById('toggleAddFormBtn').addEventListener('click', (e) => {
+      const form = document.getElementById('addFieldForm');
+      const isHidden = form.classList.toggle('hidden');
+      e.currentTarget.textContent = isHidden ? 'Show Form' : 'Hide Form';
+    });
+
+    document.getElementById('addFieldForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('newFieldName');
+      const catSelect = document.getElementById('newFieldCategory');
+      const amountInput = document.getElementById('newFieldAmount');
+      const maxInput = document.getElementById('newFieldMax');
+
+      const label = nameInput.value.trim();
+      const catKey = catSelect.value;
+      const amount = Math.max(0, parseFloat(amountInput.value) || 0);
+      const customMax = parseFloat(maxInput.value);
+      const maxVal = (!isNaN(customMax) && customMax > 0)
+        ? Math.max(customMax, amount)
+        : Math.max(500, Math.ceil((amount * 2) / 50) * 50);
+
+      if (!label) return;
+      const targetCat = getActiveMonth().categories.find(c => c.key === catKey);
+      if (targetCat) {
+        pushUndoSnapshot();
+        targetCat.fields.push({
+          key: 'custom_' + Date.now(),
+          label,
+          value: amount,
+          min: 0,
+          max: maxVal,
+          step: maxVal > 1000 ? 10 : 1,
+          custom: true
+        });
+        renderCategories();
+        recalculate();
+        saveState();
+        showToast(`Added "${label}" (${formatMoney(amount)} SAR).`);
+        nameInput.value = '';
+        amountInput.value = '100';
+        maxInput.value = '500';
+      }
+    });
+
+    // =========================================================================
+    // Floating Draggable Mini-Calculator
+    // =========================================================================
+    const calcPopover = document.getElementById('calcPopover');
+    const calcDisplay = document.getElementById('calcDisplay');
+    const calcExpression = document.getElementById('calcExpression');
+    let calcInput = '';
+    let calcJustEvaluated = false;
+
+    function updateCalcUI() {
+      calcDisplay.textContent = calcInput || '0';
+    }
+
+    function safeEvalExpression(expr) {
+      const sanitized = expr
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+      if (!/^[0-9+\-*/().\s]+$/.test(sanitized)) return 'Error';
+      try {
+        const result = Function(`"use strict"; return (${sanitized});`)();
+        if (typeof result !== 'number' || !isFinite(result)) return 'Error';
+        return String(Math.round(result * 1e6) / 1e6);
+      } catch {
+        return 'Error';
+      }
+    }
+
+    function handleCalcKey(key) {
+      if (key === 'C') {
+        calcInput = '';
+        calcExpression.textContent = '';
+        calcJustEvaluated = false;
+      } else if (key === 'back') {
+        calcInput = calcJustEvaluated ? '' : calcInput.slice(0, -1);
+        calcJustEvaluated = false;
+      } else if (key === '=') {
+        if (!calcInput) return;
+        calcExpression.textContent = `${calcInput} =`;
+        calcInput = safeEvalExpression(calcInput);
+        calcJustEvaluated = true;
+      } else {
+        const isOp = ['+', '-', '*', '/'].includes(key);
+        if (calcJustEvaluated && !isOp) {
+          calcInput = '';
+          calcExpression.textContent = '';
+        }
+        calcJustEvaluated = false;
+        if (calcInput === 'Error') calcInput = '';
+        calcInput += key;
+      }
+      updateCalcUI();
+    }
+
+    document.getElementById('toggleCalcBtn').addEventListener('click', () => {
+      calcPopover.classList.toggle('hidden');
+    });
+    document.getElementById('closeCalcBtn').addEventListener('click', () => {
+      calcPopover.classList.add('hidden');
+    });
+
+    document.querySelectorAll('.calc-key').forEach(btn => {
+      btn.addEventListener('click', () => handleCalcKey(btn.dataset.calc));
+    });
+
+    document.getElementById('calcCopyBtn').addEventListener('click', () => {
+      const value = calcDisplay.textContent || '0';
+      const fallbackCopy = () => {
+        const temp = document.createElement('textarea');
+        temp.value = value;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied "${value}" to clipboard.`);
+        } catch {
+          showToast('Could not copy value.');
+        }
+        document.body.removeChild(temp);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(
+          () => showToast(`Copied "${value}" to clipboard.`),
+          fallbackCopy
+        );
+      } else {
+        fallbackCopy();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (calcPopover.classList.contains('hidden')) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (/^[0-9+\-*/.%]$/.test(e.key)) {
+        e.preventDefault();
+        handleCalcKey(e.key);
+      } else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        handleCalcKey('=');
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleCalcKey('back');
+      } else if (e.key === 'Escape') {
+        calcPopover.classList.add('hidden');
+      }
+    });
+
+    (function makeCalcDraggable() {
+      const handle = document.getElementById('calcDragHandle');
+      let dragging = false;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        dragging = true;
+        const rect = calcPopover.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const maxX = Math.max(0, window.innerWidth - calcPopover.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - calcPopover.offsetHeight);
+        const x = Math.min(maxX, Math.max(0, e.clientX - offsetX));
+        const y = Math.min(maxY, Math.max(0, e.clientY - offsetY));
+        calcPopover.style.left = `${x}px`;
+        calcPopover.style.top = `${y}px`;
+        calcPopover.style.right = 'auto';
+        calcPopover.style.bottom = 'auto';
+      });
+
+      handle.addEventListener('pointerup', () => {
+        dragging = false;
+      });
+    })();
+
+    // =========================================================================
+    // AI Budget Assistant Side Drawer (Gemini API)
+    // =========================================================================
+    const aiBackdrop = document.getElementById('aiDrawerBackdrop');
+    const aiMessages = document.getElementById('aiMessages');
+    const aiInput = document.getElementById('aiInput');
+    const aiSendBtn = document.getElementById('aiSendBtn');
+
+    function openAiDrawer() {
+      aiBackdrop.classList.remove('hidden');
+      setTimeout(() => aiInput.focus(), 50);
+    }
+    function closeAiDrawer() {
+      aiBackdrop.classList.add('hidden');
+    }
+
+    document.getElementById('toggleAiBtn').addEventListener('click', openAiDrawer);
+    document.getElementById('closeAiBtn').addEventListener('click', closeAiDrawer);
+    aiBackdrop.addEventListener('click', (e) => {
+      if (e.target === aiBackdrop) closeAiDrawer();
+    });
+
+    document.querySelectorAll('.ai-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        aiInput.value = chip.textContent.trim();
+        aiInput.focus();
+      });
+    });
+
+    function appendAiMessage(text, role = 'assistant') {
+      const bubble = document.createElement('div');
+      bubble.dir = 'auto';
+      if (role === 'user') {
+        bubble.className = 'ml-auto max-w-[85%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed shadow-sm';
+      } else if (role === 'error') {
+        bubble.className = 'mr-auto max-w-[90%] bg-rose-500/15 border border-rose-500/35 text-rose-200 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed';
+      } else {
+        bubble.className = 'mr-auto max-w-[90%] bg-slate-800 border border-slate-700 text-slate-200 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed';
+      }
+      bubble.textContent = text;
+      aiMessages.appendChild(bubble);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+      return bubble;
+    }
+
+    async function fetchGeminiWithRetry(payload, maxRetries = 3) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) return res.json();
+        if (res.status === 429 && attempt < maxRetries - 1) {
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+          continue;
+        }
+        throw new Error(`API error (${res.status})`);
+      }
+    }
+
+    document.getElementById('aiForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userText = aiInput.value.trim();
+      if (!userText) return;
+
+      aiInput.value = '';
+      appendAiMessage(userText, 'user');
+      const loadingBubble = appendAiMessage('Thinking...', 'assistant');
+      aiSendBtn.disabled = true;
+
+      try {
+        const systemInstruction = `You are a budget editing assistant for "My Budget & Cat Care".
+The user may write in English or Arabic. Reply with a short confirmation message in the same language as the user, and return the FULL updated JSON state in "updatedState".
+Preserve the exact structure of the current state:
+- activeMonthId (string)
+- months (array of { id, name, income, hint, categories: [{ key, label, icon, colorHex, badgeBg, badgeText, sliderClass, accentRing, fields: [{ key, label, value, min, max, step, custom }] }] })
+  - Category keys must be one of: "fixed", "cats", "lifestyle", "extra".
+  - When adding a new custom expense item, set custom: true and a reasonable max (at least amount or 500).
+- installments (array of { id, name, total, months, startMonth })
+  - startMonth MUST use "MMM YYYY" format (e.g., "Dec 2026", "Jan 2027", "Feb 2027").
+Only modify what the user asked for. Keep all other months, items, and installments unchanged.
+
+Return JSON with this exact shape:
+{ "reply": "short confirmation message", "updatedState": <full state object> }`;
+
+        const payload = {
+          contents: [{
+            parts: [{
+              text: `Current state JSON:\n${JSON.stringify(state)}\n\nUser request:\n${userText}`
+            }]
+          }],
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          generationConfig: {
+            responseMimeType: 'application/json'
+          }
+        };
+
+        const data = await fetchGeminiWithRetry(payload);
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty response from Gemini API.');
+
+        const parsed = JSON.parse(rawText);
+        if (parsed && isValidState(parsed.updatedState)) {
+          pushUndoSnapshot();
+          parsed.updatedState.installments = Array.isArray(parsed.updatedState.installments)
+            ? parsed.updatedState.installments.map(normalizeInstallment)
+            : [];
+          state = parsed.updatedState;
+          saveState();
+          switchMonth(state.activeMonthId, true);
+          loadingBubble.textContent = parsed.reply || 'Updated your budget!';
+          showToast('AI updated your budget (click Undo to revert).');
+        } else {
+          loadingBubble.textContent = parsed.reply || 'No changes were applied.';
+        }
+      } catch (err) {
+        loadingBubble.className = 'mr-auto max-w-[90%] bg-rose-500/15 border border-rose-500/35 text-rose-200 rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed';
+        loadingBubble.textContent = `Could not apply edit: ${err.message}`;
+      } finally {
+        aiSendBtn.disabled = false;
+      }
+    });
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHistoryButtons();
+      switchMonth(state.activeMonthId);
+      if (typeof window.__initCloudSync === 'function') {
+        window.__initCloudSync();
+      }
+    });
+  </script>
+
+  <!-- Automatic Real-Time Cloud Sync (Firebase Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let stateDocRef = null;
+    let unsubscribeSnapshot = null;
+    let cloudSaveTimer = null;
+    let lastPushedJson = null;
+
+    function setSyncBadge(status) {
+      const ind = document.getElementById('saveIndicator');
+      const modeBadge = document.getElementById('syncModeBadge');
+      if (!ind) return;
+
+      if (status === 'saving') {
+        ind.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 transition-all duration-300';
+        ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Saving...';
+        if (modeBadge) modeBadge.textContent = 'Syncing...';
+      } else if (status === 'saved') {
+        ind.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition-all duration-300';
+        ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> All changes saved ✓';
+        if (modeBadge) modeBadge.textContent = 'Cloud Synced';
+      } else {
+        ind.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700/80 text-slate-300 border border-slate-600 transition-all duration-300';
+        ind.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Offline (using local cache)';
+        if (modeBadge) modeBadge.textContent = 'Local Cache';
+      }
+    }
+
+    async function pushStateToCloud(serializedState) {
+      if (!currentUser || !stateDocRef) {
+        setSyncBadge('offline');
+        return;
+      }
+      try {
+        setSyncBadge('saving');
+        lastPushedJson = serializedState;
+        await setDoc(stateDocRef, {
+          stateJson: serializedState,
+          updatedAt: Date.now()
+        });
+        setSyncBadge('saved');
+      } catch (err) {
+        console.warn('Cloud save failed, keeping local cache:', err);
+        setSyncBadge('offline');
+      }
+    }
+
+    // Override global saveState to save locally immediately AND debounce-sync to cloud
+    const baseSaveState = typeof saveState === 'function' ? saveState : null;
+    window.saveState = function() {
+      const serialized = JSON.stringify(state);
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (e) {
+        console.warn('localStorage save error:', e);
+      }
+
+      if (!currentUser || !stateDocRef) {
+        setSyncBadge('offline');
+        return;
+      }
+
+      setSyncBadge('saving');
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        pushStateToCloud(serialized);
+      }, 350);
+    };
+
+    window.__initCloudSync = async function() {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        setSyncBadge('offline');
+        return;
+      }
+
+      try {
+        const firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Auth BEFORE any Firestore query
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          setSyncBadge('offline');
+          return;
+        }
+
+        // RULE 1: Strict private user path
+        stateDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budget_state', 'current');
+
+        unsubscribeSnapshot = onSnapshot(
+          stateDocRef,
+          (snapshot) => {
+            if (!snapshot.exists()) {
+              // First launch on cloud: seed with current (pre-populated Dec 2026 & Jan 2027) state
+              pushStateToCloud(JSON.stringify(state));
+              return;
+            }
+            const data = snapshot.data();
+            if (!data || !data.stateJson) return;
+
+            // Avoid overwriting active typing/dragging when this client just pushed the exact same JSON
+            if (data.stateJson === lastPushedJson || data.stateJson === JSON.stringify(state)) {
+              setSyncBadge('saved');
+              return;
+            }
+
+            try {
+              const remoteState = JSON.parse(data.stateJson);
+              if (remoteState && Array.isArray(remoteState.months) && remoteState.months.length > 0) {
+                remoteState.installments = Array.isArray(remoteState.installments)
+                  ? remoteState.installments.map(normalizeInstallment)
+                  : [];
+                state = remoteState;
+                try {
+                  localStorage.setItem(STORAGE_KEY, data.stateJson);
+                } catch (_) {}
+                switchMonth(state.activeMonthId, true);
+                setSyncBadge('saved');
+              }
+            } catch (parseErr) {
+              console.warn('Error parsing cloud state:', parseErr);
+            }
+          },
+          (error) => {
+            console.warn('Firestore snapshot error:', error);
+            setSyncBadge('offline');
+          }
+        );
+      } catch (err) {
+        console.warn('Cloud sync initialization skipped:', err);
+        setSyncBadge('offline');
+      }
+    };
+  </script>
+</body>
+</html>
