@@ -2491,5 +2491,26 @@ Return JSON with this exact shape:
       }
     };
   </script>
+      <script>
+  (function () {
+    function hideStatusMessages() {
+      const targets = document.querySelectorAll('span, div, p, li, small');
+      targets.forEach((el) => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').trim();
+        if (
+          txt.includes('Offline (using local cache)') ||
+          txt.includes('Automatic cloud sync is enabled')
+        ) {
+          const card = el.closest('[data-sync-card], .sync-banner, .status-card') || el;
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', hideStatusMessages);
+    setTimeout(hideStatusMessages, 300);
+  })();
+</script>
 </body>
 </html>
